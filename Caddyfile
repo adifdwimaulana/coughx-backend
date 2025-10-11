@@ -1,0 +1,3 @@
+api.coughx.monago.io {
+    reverse_proxy fastapi:8000
+}
