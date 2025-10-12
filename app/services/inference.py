@@ -4,12 +4,12 @@ from fastapi.responses import JSONResponse
 import shutil
 import json
 
-from ..models.inference import ClinicalInfo, InferenceResponse
+from ..models.inference import ClinicalInfo, Inference
 from ..utils.audio import inference_short_audio
 from ..services.user import save_user_history
 
 url = "https://coughx.monago.io/webhook/screening"
-def get_recommendation_form_webhook(inference: InferenceResponse):
+def get_recommendation_form_webhook(inference: Inference):
     headers = {
         "Content-Type": "application/json"
     }
@@ -41,7 +41,7 @@ def infer_symptoms(file: UploadFile = File(...), data: str = Form(...), inferenc
         inference_model["X_std"],
     )
 
-    inference = InferenceResponse(
+    inference = Inference(
         label=label,
         probability=probability,
         clinical_info=clinical_info

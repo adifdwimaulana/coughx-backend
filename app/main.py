@@ -6,12 +6,14 @@ import logging
 import numpy as np
 from tensorflow.keras.models import load_model
 from pathlib import Path
-from .models.inference import InferenceResponse
+from .models.inference import Inference
 from .models.user import UserHistory, User
-from .utils.audio import inference_short_audio
+from .models.treatment import TreatmentHistory
+from .models.common import MessageResponse
 
-from .services.user import save_user_history, get_user_history_by_user_id, get_all_user
+from .services.user import get_user_history_by_user_id, get_all_user
 from .services.inference import infer_symptoms
+from .services.treatment import get_treatment_history_by_user_id, save_treatment_history, update_treatment_history
 
 logging.basicConfig(
     level=logging.INFO,
@@ -45,10 +47,13 @@ app = FastAPI(lifespan=lifespan)
 def health_check():
     return {"status": "UP"}
 
-@app.post(path="/api/v1/screening", response_model=InferenceResponse)
+# Inference
+@app.post(path="/api/v1/screening", response_model=Inference)
 def screening(file: UploadFile = File(...), data: str = Form(...)):
     return infer_symptoms(file=file, data=data, inference_model=inference_model)
 
+
+# Patient
 @app.get("/api/v1/users", response_model=list[User])
 def get_all_users():
     users = get_all_user()
@@ -56,13 +61,29 @@ def get_all_users():
         raise HTTPException(status_code=404, detail="No users found")
     return users
 
-
 @app.get("/api/v1/histories/{user_id}", response_model=list[UserHistory])
 def get_user_history(user_id: str):
     history = get_user_history_by_user_id(user_id)
     if not history:
         raise HTTPException(status_code=404, detail="No history found for this user")
     return history
+
+
+# Patient Treatment History
+@app.get("/api/v1/treatments/{user_id}", response_model=list[TreatmentHistory])
+def get_user_treatment_history(user_id: str):
+    history = get_treatment_history_by_user_id(user_id)
+    if not history:
+        raise HTTPException(status_code=404, detail="No history found for this user")
+    return history
+
+@app.post("/api/v1/treatments", response_model=MessageResponse)
+def create_treatment_history(treatment_history: TreatmentHistory):
+    return save_treatment_history(treatment_history)
+
+@app.put("/api/v1/treatments/{treatment_id}", response_model=MessageResponse)
+def modify_treatment_history(treatment_id: str, treatment_history: TreatmentHistory):
+    return update_treatment_history(treatment_id, treatment_history)
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000)

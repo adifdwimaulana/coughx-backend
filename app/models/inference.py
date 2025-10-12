@@ -11,7 +11,7 @@ class ClinicalInfo(BaseModel):
     hemoptysis: bool
     reported_cough_duration: float
 
-class InferenceResponse(BaseModel):
+class Inference(BaseModel):
     label: str
     probability: float
     clinical_info: ClinicalInfo

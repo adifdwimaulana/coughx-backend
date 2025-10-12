@@ -1,6 +1,7 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 class UserHistory(BaseModel):
+    id: str = Field(alias="_id")
     user_id: str
     label: str
     probability: float
@@ -8,7 +9,7 @@ class UserHistory(BaseModel):
     summary: str
 
 class User(BaseModel):
-    _id: str
+    id: str = Field(alias="_id")
     name: str
     email: str
     role: str
