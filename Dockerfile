@@ -1,49 +1,27 @@
-# ===== STAGE 1: BUILDER =====
-FROM python:3.10-bullseye AS builder
+FROM python:3.10-bullseye
 
 WORKDIR /app
 
-# Install system deps required for scientific libs (build time only)
+# System dependencies (for numpy/scipy/librosa)
 RUN apt-get update && apt-get install -y \
-    build-essential \
-    gfortran \
-    libopenblas-dev \
     libsndfile1 \
+    libopenblas-dev \
+    gfortran \
+    build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-# Upgrade pip tools
+COPY requirements.txt .
+
+# ✅ Upgrade pip tools first
 RUN pip install --upgrade pip setuptools wheel
 
-# Preinstall numpy to avoid rebuild
-COPY requirements.txt .
+# ✅ Preinstall numpy to avoid recompilation
 RUN pip install --no-cache-dir numpy==1.26.4
 
-# Install all deps into a target folder (for later copy)
-RUN pip install --no-cache-dir -r requirements.txt --target /install
+# ✅ Install the rest of your deps
+RUN pip install --no-cache-dir -r requirements.txt
 
-# ===== STAGE 2: RUNTIME =====
-FROM python:3.10-slim-bullseye AS runtime
-
-WORKDIR /app
-
-# Install only runtime system libs (no compilers)
-RUN apt-get update && apt-get install -y \
-    libsndfile1 \
-    libopenblas-dev \
-    && rm -rf /var/lib/apt/lists/*
-
-# Copy installed Python packages from builder
-COPY --from=builder /install /usr/local/lib/python3.10/site-packages
-
-# Copy your app source
 COPY app ./app
 
-# Expose FastAPI port
 EXPOSE 8000
-
-# Non-root for safety (optional)
-RUN useradd -m appuser
-USER appuser
-
-# Run app
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
