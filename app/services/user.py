@@ -37,6 +37,9 @@ def to_serializable(obj):
         return [to_serializable(v) for v in obj]
     return obj
 
+def get_all_user():
+    users = list(db.users.find())
+    return [to_serializable(user) for user in users]
 
 # ✅ database access
 def get_user_history_by_user_id(user_id: str):
@@ -44,7 +47,7 @@ def get_user_history_by_user_id(user_id: str):
     # convert BSON/NumPy to clean Python types
     return [to_serializable(item) for item in history]
 
-def save_user_history(user_id: str, label: str, probability: float, clinical_info: dict):
+def save_user_history(user_id: str, label: str, probability: float, clinical_info: dict, summary: str = ""):
     if hasattr(probability, "item"):
         probability = probability.item()
 
@@ -53,6 +56,7 @@ def save_user_history(user_id: str, label: str, probability: float, clinical_inf
         "label": label,
         "probability": float(probability),
         "clinical_info": clinical_info,
+        "summary": summary,
         "created_at": datetime.utcnow()
     }
 

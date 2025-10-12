@@ -15,3 +15,4 @@ class InferenceResponse(BaseModel):
     label: str
     probability: float
     clinical_info: ClinicalInfo
+    summary: str | None = None

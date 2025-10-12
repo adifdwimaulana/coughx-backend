@@ -1,19 +1,17 @@
 import uvicorn
 
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form
-from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 import logging
 import numpy as np
 from tensorflow.keras.models import load_model
 from pathlib import Path
-from .models.inference import ClinicalInfo, InferenceResponse
-from .models.user import UserHistory
+from .models.inference import InferenceResponse
+from .models.user import UserHistory, User
 from .utils.audio import inference_short_audio
-import shutil
-import json
 
-from .services.user import save_user_history, get_user_history_by_user_id
+from .services.user import save_user_history, get_user_history_by_user_id, get_all_user
+from .services.inference import infer_symptoms
 
 logging.basicConfig(
     level=logging.INFO,
@@ -49,39 +47,14 @@ def health_check():
 
 @app.post(path="/api/v1/screening", response_model=InferenceResponse)
 def screening(file: UploadFile = File(...), data: str = Form(...)):
-    if not file.filename.endswith(".wav"):
-        return JSONResponse({"error": "Only .wav files allowed"}, status_code=400)
+    return infer_symptoms(file=file, data=data, inference_model=inference_model)
 
-    try:
-        clinical_data = json.loads(data)
-        clinical_info = ClinicalInfo(**clinical_data)
-    except (json.JSONDecodeError, ValueError) as e:
-        return JSONResponse({"error": f"Invalid clinical data format: {str(e)}"}, status_code=400)
-
-    # Save the uploaded file temporarily
-    temp_audio_path = f"/tmp/{file.filename}"
-    with open(temp_audio_path, "wb") as f:
-        shutil.copyfileobj(file.file, f)
-
-    probability, label = inference_short_audio(
-        inference_model["cnn"],
-        temp_audio_path,
-        inference_model["X_mean"],
-        inference_model["X_std"],
-    )
-
-    save_user_history(
-        user_id='68eb4c1432b1d19f14ce5f47',
-        label=label,
-        probability=probability,
-        clinical_info=clinical_info.dict()
-    )
-
-    return InferenceResponse(
-        label=label,
-        probability=probability,
-        clinical_info=clinical_info
-    )
+@app.get("/api/v1/users", response_model=list[User])
+def get_all_users():
+    users = get_all_user()
+    if not users:
+        raise HTTPException(status_code=404, detail="No users found")
+    return users
 
 
 @app.get("/api/v1/histories/{user_id}", response_model=list[UserHistory])

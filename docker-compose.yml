@@ -8,7 +8,9 @@ services:
     networks:
       - n8n_caddy_net
     expose:
-      - "8000"  # only expose internally, not to the host
+      - "8000"  # hanya expose internal
+    env_file:
+      - .env     # ← load semua dari .env
     environment:
       - PYTHONUNBUFFERED=1
     volumes:
