@@ -16,3 +16,8 @@ tqdm>=4.64.0
 pathlib2>=2.3.0
 collections-extended>=2.0.0
 python-multipart
+pymongo
+python-jose[cryptography]
+passlib[bcrypt]
+pydantic[email]
+python-dotenv

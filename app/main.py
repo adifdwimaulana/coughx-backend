@@ -1,6 +1,6 @@
 import uvicorn
 
-from fastapi import FastAPI, UploadFile, File, Form
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 import logging
@@ -8,9 +8,12 @@ import numpy as np
 from tensorflow.keras.models import load_model
 from pathlib import Path
 from .models.inference import ClinicalInfo, InferenceResponse
+from .models.user import UserHistory
 from .utils.audio import inference_short_audio
 import shutil
 import json
+
+from .services.user import save_user_history, get_user_history_by_user_id
 
 logging.basicConfig(
     level=logging.INFO,
@@ -67,12 +70,26 @@ def screening(file: UploadFile = File(...), data: str = Form(...)):
         inference_model["X_std"],
     )
 
+    save_user_history(
+        user_id='68eb4c1432b1d19f14ce5f47',
+        label=label,
+        probability=probability,
+        clinical_info=clinical_info.dict()
+    )
+
     return InferenceResponse(
         label=label,
         probability=probability,
         clinical_info=clinical_info
     )
 
+
+@app.get("/api/v1/histories/{user_id}", response_model=list[UserHistory])
+def get_user_history(user_id: str):
+    history = get_user_history_by_user_id(user_id)
+    if not history:
+        raise HTTPException(status_code=404, detail="No history found for this user")
+    return history
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000)
