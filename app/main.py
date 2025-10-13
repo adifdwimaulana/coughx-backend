@@ -21,6 +21,8 @@ from .services.user import get_all_user_histories, get_user_history_by_user_id, 
 from .services.inference import infer_symptoms
 from .services.treatment import get_all_treatment_histories, get_treatment_history_by_user_id, save_treatment_history, update_treatment_history
 
+from .machine_learning.inference_model import model, scaler, encoders, num_cols, cnn, X_mean, X_std
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
@@ -33,14 +35,13 @@ inference_model = {}
 async def lifespan(app: FastAPI):  # pyright: ignore[reportUnusedParameter]
     logger.info("Starting application...")
     # Load Model and stats
-    BASE_DIR = Path(__file__).parent
-    ML_MODEL_DIR = BASE_DIR / "ml-models"
-    cnn = load_model(f"{ML_MODEL_DIR}/cnn_coughx_v1.h5", compile=False)
-    stats = np.load(f"{ML_MODEL_DIR}/cnn_coughx_v1_norm_stats.npz")
-
     inference_model["cnn"] = cnn
-    inference_model["X_mean"] = stats["mean"]
-    inference_model["X_std"] = stats["std"]
+    inference_model["X_mean"] = X_mean
+    inference_model["X_std"] = X_std
+    inference_model["model"] = model
+    inference_model["scaler"] = scaler
+    inference_model["encoders"] = encoders
+    inference_model["num_cols"] = num_cols
     logger.info("ML model successfully loaded")
     
     yield

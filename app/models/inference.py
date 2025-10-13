@@ -1,8 +1,6 @@
 from pydantic import BaseModel
 
 class ClinicalInfo(BaseModel):
-    hiv_positive: bool
-    hiv_unknown: bool
     fever: bool
     temperature: float
     heart_rate: int
@@ -10,6 +8,9 @@ class ClinicalInfo(BaseModel):
     night_sweat: bool
     hemoptysis: bool
     reported_cough_duration: float
+    smoke_lweek: bool
+    tb_prior: bool
+
 
 class Inference(BaseModel):
     label: str
