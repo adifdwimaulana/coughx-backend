@@ -1,8 +1,13 @@
+from enum import Enum
 from pydantic import BaseModel, Field
 from typing import Optional, List
 from datetime import datetime, timedelta
 from .inference import Inference
 
+class TreatmentStatus(str, Enum):
+    waiting_for_treatment = "waiting_for_treatment"  # belum mulai pengobatan
+    in_treatment = "in_treatment"                    # sedang dalam pengobatan
+    completed = "completed"                          # pengobatan selesai / sembuh
 
 class Medication(BaseModel):
     name: str
@@ -29,7 +34,7 @@ class TreatmentHistory(BaseModel):
     id: Optional[str] = Field(default=None, alias="_id")
     user_id: str
     user_name: Optional[str] = None
-    status: Optional[str] = "waiting_for_treatment"
+    status: TreatmentStatus = TreatmentStatus.waiting_for_treatment  # ✅ default enum
     screening_result: Optional[Inference] = None
     medications: List[Medication] = Field(default_factory=list)
     progress_notes: List[ProgressNote] = Field(default_factory=list)
