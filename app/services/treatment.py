@@ -10,6 +10,51 @@ import logging
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
+
+def get_all_treatment_histories(page: int = 1, limit: int = 10):
+    skip = (page - 1) * limit
+
+    pipeline = [
+        {"$sort": {"_id": -1}},
+        {"$skip": skip},
+        {"$limit": limit},
+        {
+            "$lookup": {
+                "from": "users",
+                "let": {"uid": "$user_id"},
+                "pipeline": [
+                    {"$addFields": {"id_str": {"$toString": "$_id"}}},
+                    {"$match": {"$expr": {"$eq": ["$id_str", "$$uid"]}}},
+                    {"$project": {"name": 1, "nearest_primary_care": 1, "location": 1}}
+                ],
+                "as": "user_info"
+            }
+        },
+        {
+            "$addFields": {
+                "user_name": {"$arrayElemAt": ["$user_info.name", 0]},
+                "nearest_primary_care": {"$arrayElemAt": ["$user_info.nearest_primary_care", 0]},
+                "location": {"$arrayElemAt": ["$user_info.location", 0]}
+            }
+        },
+        {"$project": {"user_info": 0}}
+    ]
+
+    results = list(db.treatment_histories.aggregate(pipeline))
+    total = db.treatment_histories.count_documents({})
+
+    for d in results:
+        d["_id"] = str(d["_id"])
+        d["user_id"] = str(d["user_id"])
+
+    return {
+        "page": page,
+        "limit": limit,
+        "total": total,
+        "total_pages": (total + limit - 1) // limit,
+        "data": results
+    }
+
 def get_treatment_history_by_user_id(user_id: str) -> list:
     # validasi ObjectId
     try:

@@ -146,6 +146,8 @@ def get_all_user_histories(page: int = 1, limit: int = 10):
         "total_pages": (total + limit - 1) // limit,
         "data": results
     }
+
+
 def get_all_user_histories(page: int = 1, limit: int = 10):
     skip = (page - 1) * limit
 
