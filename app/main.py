@@ -1,7 +1,7 @@
 from bson import ObjectId
 import uvicorn
 
-from fastapi import FastAPI, HTTPException, UploadFile, File, Form
+from fastapi import FastAPI, HTTPException, Query, UploadFile, File, Form
 from contextlib import asynccontextmanager
 import logging
 import numpy as np
@@ -19,7 +19,7 @@ from fastapi.encoders import jsonable_encoder
 
 from .services.user import get_all_user_histories, get_user_history_by_user_id, get_all_user, get_user_profile_by_id
 from .services.inference import infer_symptoms
-from .services.treatment import get_all_treatment_histories, get_treatment_history_by_user_id, save_treatment_history, update_treatment_history
+from .services.treatment import generate_treatment_heatmap_points, get_all_treatment_histories, get_treatment_history_by_user_id, save_treatment_history, update_treatment_history
 
 logging.basicConfig(
     level=logging.INFO,
@@ -117,6 +117,19 @@ def get_user_profile(user_id: str):
     if not profile:
         raise HTTPException(status_code=404, detail="User not found")
     return profile
+
+@app.get("/heat-maps")
+def get_heatmap_points(limit: int = Query(1000, ge=1, le=5000)):
+    """
+    Generate heatmap points from treatment histories
+    """
+    return generate_treatment_heatmap_points(limit=limit)
+
+
+@app.options("/{rest_of_path:path}")
+async def preflight_handler():
+    return {"status": "ok"}
+
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000)
