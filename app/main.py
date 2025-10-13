@@ -11,7 +11,7 @@ from tensorflow.keras.models import load_model
 from pathlib import Path
 from .models.inference import Inference
 from .models.user import UserHistory, User
-from .models.treatment import TreatmentHistory
+from .models.treatment import TreatmentHistory, TreatmentHistoryUpdate
 from .models.common import MessageResponse
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Any
@@ -108,7 +108,7 @@ def create_treatment_history(treatment_history: TreatmentHistory):
     return save_treatment_history(treatment_history)
 
 @app.put("/api/v1/treatments/{treatment_id}", response_model=MessageResponse)
-def modify_treatment_history(treatment_id: str, treatment_history: TreatmentHistory):
+def modify_treatment_history(treatment_id: str, treatment_history: TreatmentHistoryUpdate):
     return update_treatment_history(treatment_id, treatment_history)
 
 @app.get("/api/v1/profile/{user_id}")

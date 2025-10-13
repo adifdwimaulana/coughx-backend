@@ -1,7 +1,8 @@
+import datetime
 from bson import ObjectId
 from fastapi import HTTPException, status
 
-from ..models.treatment import TreatmentHistory, Medication, ProgressNote
+from ..models.treatment import TreatmentHistory, Medication, ProgressNote, TreatmentHistoryUpdate
 from ..models.common import MessageResponse
 
 from ..utils.db import db
@@ -105,15 +106,24 @@ def save_treatment_history(treatment_history: TreatmentHistory):
     db.treatment_histories.insert_one(treatment_history_dict)
     return MessageResponse(message=f"Treatment history saved")
 
-def update_treatment_history(treatment_id: str, treatment_history: TreatmentHistory):
-    treatment_history_dict = treatment_history.dict()
+def update_treatment_history(treatment_id: str, treatment_history: TreatmentHistoryUpdate):
+    treatment_history_dict = treatment_history.dict(exclude_unset=True)
 
-    existing_history = db.treatment_histories.find_one({"_id": treatment_id})
+    # ✅ convert string ke ObjectId
+    existing_history = db.treatment_histories.find_one({"_id": ObjectId(treatment_id)})
     if not existing_history:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Treatment history not found"
         )
-    treatment_history_dict['status'] = 'under_treatment'
-    db.treatment_histories.update_one({"_id": treatment_id}, {"$set": treatment_history_dict})
-    return MessageResponse(message=f"Treatment history updated")
+
+    # set status & updated_at
+    treatment_history_dict["status"] = "under_treatment"
+
+    # ✅ update pakai ObjectId juga
+    db.treatment_histories.update_one(
+        {"_id": ObjectId(treatment_id)},
+        {"$set": treatment_history_dict}
+    )
+
+    return {"message": "Treatment history updated successfully"}
