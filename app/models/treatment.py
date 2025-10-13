@@ -47,6 +47,7 @@ class TreatmentHistory(BaseModel):
         return self
 
 class TreatmentHistoryUpdate(BaseModel):
+    status: Optional[TreatmentStatus] = None
     medications: Optional[List[Medication]] = None
     progress_notes: Optional[List[ProgressNote]] = None
     updated_at: datetime = Field(default_factory=datetime.utcnow)
