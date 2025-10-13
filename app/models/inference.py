@@ -1,3 +1,4 @@
+from typing import Optional
 from pydantic import BaseModel
 
 class ClinicalInfo(BaseModel):
@@ -8,8 +9,8 @@ class ClinicalInfo(BaseModel):
     night_sweat: bool
     hemoptysis: bool
     reported_cough_duration: float
-    smoke_lweek: bool
-    tb_prior: bool
+    smoke_lweek: Optional[bool] = None   # ✅ bikin opsional
+    tb_prior: Optional[bool] = None      # ✅ bikin opsional
 
 
 class Inference(BaseModel):
