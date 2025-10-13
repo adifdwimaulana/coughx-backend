@@ -42,14 +42,8 @@ def get_all_user():
 
 # ✅ database access
 def get_user_history_by_user_id(user_id: str):
-    # validasi format ObjectId
-    try:
-        object_id = ObjectId(user_id)
-    except Exception:
-        raise HTTPException(status_code=400, detail="Invalid user ID format")
-
     # ambil data user
-    user_info = db.users.find_one({"_id": object_id})
+    user_info = db.users.find_one({"_id": ObjectId(user_id)})
     if not user_info:
         raise HTTPException(status_code=404, detail="User not found")
 
@@ -64,7 +58,7 @@ def get_user_history_by_user_id(user_id: str):
     logger.info(f"Fetched user info: {user_name}")
 
     # ambil history user
-    history_docs = list(db.history.find({"user_id": user_id}))
+    history_docs = list(db.history.find({"user_id": str(user_id)}))
     if not history_docs:
         raise HTTPException(status_code=404, detail="No history found for this user")
 
