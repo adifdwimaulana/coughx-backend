@@ -118,10 +118,63 @@ def get_all_user_histories(page: int = 1, limit: int = 10):
         {
             "$lookup": {
                 "from": "users",
+                "localField": "user_id",
+                "foreignField": "_id",
+                "as": "user_info"
+            }
+        },
+        {
+            "$addFields": {
+                "user_name": {"$arrayElemAt": ["$user_info.name", 0]},
+                "nearest_primary_care": {"$arrayElemAt": ["$user_info.nearest_primary_care", 0]},
+                "location": {"$arrayElemAt": ["$user_info.location", 0]}
+            }
+        },
+        {"$project": {"user_info": 0}}
+    ]
+
+    results = list(db.history.aggregate(pipeline))
+    total = db.history.count_documents({})
+
+    for d in results:
+        d["_id"] = str(d["_id"])
+
+    return {
+        "page": page,
+        "limit": limit,
+        "total": total,
+        "total_pages": (total + limit - 1) // limit,
+        "data": results
+    }
+def get_all_user_histories(page: int = 1, limit: int = 10):
+    skip = (page - 1) * limit
+
+    pipeline = [
+        {"$sort": {"_id": -1}},
+        {"$skip": skip},
+        {"$limit": limit},
+        {
+            "$lookup": {
+                "from": "users",
                 "let": {"uid": "$user_id"},
                 "pipeline": [
-                    {"$match": {"$expr": {"$eq": ["$_id", "$$uid"]}}},
-                    {"$project": {"name": 1, "nearest_primary_care": 1, "location": 1}}
+                    {
+                        "$addFields": {
+                            "id_str": {"$toString": "$_id"}  # ubah _id ke string
+                        }
+                    },
+                    {
+                        "$match": {
+                            "$expr": {"$eq": ["$id_str", "$$uid"]}
+                        }
+                    },
+                    {
+                        "$project": {
+                            "name": 1,
+                            "nearest_primary_care": 1,
+                            "location": 1
+                        }
+                    }
                 ],
                 "as": "user_info"
             }
@@ -139,12 +192,9 @@ def get_all_user_histories(page: int = 1, limit: int = 10):
     results = list(db.history.aggregate(pipeline))
     total = db.history.count_documents({})
 
-    # 🔥 Fix bagian ini
     for d in results:
-        if isinstance(d["_id"], ObjectId):
-            d["_id"] = str(d["_id"])
-        if isinstance(d.get("user_id"), ObjectId):
-            d["user_id"] = str(d["user_id"])
+        d["_id"] = str(d["_id"])
+        d["user_id"] = str(d["user_id"])
 
     return {
         "page": page,
