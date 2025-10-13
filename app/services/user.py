@@ -3,6 +3,8 @@ from pymongo import MongoClient
 from fastapi import HTTPException, status
 from datetime import datetime
 
+from app.models.user import Location, UserHistory
+
 
 from ..utils.db import db
 from ..utils.common import to_serializable
@@ -42,40 +44,42 @@ def get_all_user():
 
 # ✅ database access
 def get_user_history_by_user_id(user_id: str):
-    # ambil data user
     user_info = db.users.find_one({"_id": ObjectId(user_id)})
     if not user_info:
         raise HTTPException(status_code=404, detail="User not found")
 
     user_name = user_info.get("name", "Unknown")
     nearest_primary_care = user_info.get("nearest_primary_care", "Unknown")
-    location = user_info.get("location", {
-        "address": "Unknown",
-        "city": "Unknown",
-        "province": "Unknown"
-    })
+    loc = user_info.get("location") or {}
 
-    logger.info(f"Fetched user info: {user_name}")
+    lat = loc.get("lat")
+    lng = loc.get("lng")
 
-    # ambil history user
+    # ambil semua history user
     history_docs = list(db.history.find({"user_id": str(user_id)}))
     if not history_docs:
         raise HTTPException(status_code=404, detail="No history found for this user")
 
-    # serialize dan tambahkan info user
     results = []
     for h in history_docs:
         doc = to_serializable(h)
+
+        # convert location ke model Location
+        doc["location"] = Location(
+            address=loc.get("address", "Unknown"),
+            city=loc.get("city", "Unknown"),
+            province=loc.get("province", "Unknown"),
+            lat=float(lat) if lat is not None else None,
+            lng=float(lng) if lng is not None else None
+        )
+
         doc["user_name"] = user_name
         doc["nearest_primary_care"] = nearest_primary_care
-        doc["location"] = {
-            "address": location.get("address", "Unknown"),
-            "city": location.get("city", "Unknown"),
-            "province": location.get("province", "Unknown")
-        }
-        results.append(doc)
 
-    logger.info(f"Fetched user histories: {results}")
+        # cast jadi model UserHistory biar FastAPI validasi pass
+        results.append(UserHistory(**doc))
+
+    logger.info(f"Fetched {len(results)} histories for {user_name}")
     return results
 
 def get_user_profile_by_id(user_id: str):
@@ -161,13 +165,10 @@ def get_all_user_histories(page: int = 1, limit: int = 10):
                 "let": {"uid": "$user_id"},
                 "pipeline": [
                     {
-                        "$addFields": {
-                            "id_str": {"$toString": "$_id"}  # ubah _id ke string
-                        }
-                    },
-                    {
                         "$match": {
-                            "$expr": {"$eq": ["$id_str", "$$uid"]}
+                            "$expr": {
+                                "$eq": [{"$toString": "$_id"}, "$$uid"]
+                            }
                         }
                     },
                     {
@@ -194,9 +195,14 @@ def get_all_user_histories(page: int = 1, limit: int = 10):
     results = list(db.history.aggregate(pipeline))
     total = db.history.count_documents({})
 
+    # Convert ObjectId ke string biar JSON-serializable
     for d in results:
         d["_id"] = str(d["_id"])
         d["user_id"] = str(d["user_id"])
+        # handle nested ObjectId di location kalau ada
+        if "location" in d and isinstance(d["location"], dict):
+            d["location"]["lat"] = float(d["location"].get("lat", 0))
+            d["location"]["lng"] = float(d["location"].get("lng", 0))
 
     return {
         "page": page,

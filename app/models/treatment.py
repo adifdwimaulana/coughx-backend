@@ -32,7 +32,7 @@ class ProgressNote(BaseModel):
 
 class TreatmentHistory(BaseModel):
     id: Optional[str] = Field(default=None, alias="_id")
-    user_id: str
+    user_id: Optional[str] = None  # <— ubah ini
     user_name: Optional[str] = None
     status: TreatmentStatus = TreatmentStatus.waiting_for_treatment  # ✅ default enum
     screening_result: Optional[Inference] = None
@@ -45,3 +45,8 @@ class TreatmentHistory(BaseModel):
         for med in self.medications:
             med.compute_end_date()
         return self
+
+class TreatmentHistoryUpdate(BaseModel):
+    medications: Optional[List[Medication]] = None
+    progress_notes: Optional[List[ProgressNote]] = None
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
