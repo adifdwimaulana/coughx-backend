@@ -1,17 +1,23 @@
+from bson import ObjectId
 import uvicorn
 
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from contextlib import asynccontextmanager
 import logging
 import numpy as np
+from app.utils import db
+from app.utils.common import PaginatedUserHistory
 from tensorflow.keras.models import load_model
 from pathlib import Path
 from .models.inference import Inference
 from .models.user import UserHistory, User
 from .models.treatment import TreatmentHistory
 from .models.common import MessageResponse
+from fastapi.middleware.cors import CORSMiddleware
+from typing import Any
+from fastapi.encoders import jsonable_encoder
 
-from .services.user import get_user_history_by_user_id, get_all_user
+from .services.user import get_all_user_histories, get_user_history_by_user_id, get_all_user, get_user_profile_by_id
 from .services.inference import infer_symptoms
 from .services.treatment import get_treatment_history_by_user_id, save_treatment_history, update_treatment_history
 
@@ -21,9 +27,10 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+
 inference_model = {}
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI):  # pyright: ignore[reportUnusedParameter]
     logger.info("Starting application...")
     # Load Model and stats
     BASE_DIR = Path(__file__).parent
@@ -41,6 +48,15 @@ async def lifespan(app: FastAPI):
     inference_model.clear()
 
 app = FastAPI(lifespan=lifespan)
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # izinkan semua domain
+    allow_credentials=True,
+    allow_methods=["*"],  # izinkan semua method
+    allow_headers=["*"],  # izinkan semua header
+)
 
 # Routes
 @app.get("/health")
@@ -68,6 +84,12 @@ def get_user_history(user_id: str):
         raise HTTPException(status_code=404, detail="No history found for this user")
     return history
 
+@app.get("/api/v1/histories", response_model=PaginatedUserHistory)
+def get_all_histories():
+    histories = get_all_user_histories()
+    if not histories:
+        raise HTTPException(status_code=404, detail="No histories found")
+    return histories
 
 # Patient Treatment History
 @app.get("/api/v1/treatments/{user_id}", response_model=list[TreatmentHistory])
@@ -84,6 +106,13 @@ def create_treatment_history(treatment_history: TreatmentHistory):
 @app.put("/api/v1/treatments/{treatment_id}", response_model=MessageResponse)
 def modify_treatment_history(treatment_id: str, treatment_history: TreatmentHistory):
     return update_treatment_history(treatment_id, treatment_history)
+
+@app.get("/api/v1/profile/{user_id}")
+def get_user_profile(user_id: str):
+    profile = get_user_profile_by_id(user_id)
+    if not profile:
+        raise HTTPException(status_code=404, detail="User not found")
+    return profile
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000)

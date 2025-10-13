@@ -16,6 +16,7 @@ class ProgressNote(BaseModel):
 class TreatmentHistory(BaseModel):
     id: Optional[str] = Field(default=None, alias="_id")
     user_id: str
+    user_name: Optional[str] = None  # ⬅️ tambahin ini
     status: Optional[str] = None
     screening_result: Optional[Inference] = None
     medications: Optional[list[Medication]] = []
