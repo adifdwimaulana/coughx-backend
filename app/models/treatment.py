@@ -1,25 +1,42 @@
 from pydantic import BaseModel, Field
-from typing import Optional
-from datetime import datetime
+from typing import Optional, List
+from datetime import datetime, timedelta
 from .inference import Inference
+
 
 class Medication(BaseModel):
     name: str
     dosage: str
     frequency: str
+    duration_days: int = Field(..., gt=0)
     start_date: datetime
+    end_date: Optional[datetime] = None
+    estimated_cost: Optional[float] = None
+    notes: Optional[str] = None
+
+    def compute_end_date(self):
+        if not self.end_date:
+            self.end_date = self.start_date + timedelta(days=self.duration_days)
+        return self
+
 
 class ProgressNote(BaseModel):
     date: datetime
     note: str
 
+
 class TreatmentHistory(BaseModel):
     id: Optional[str] = Field(default=None, alias="_id")
     user_id: str
-    user_name: Optional[str] = None  # ⬅️ tambahin ini
-    status: Optional[str] = None
+    user_name: Optional[str] = None
+    status: Optional[str] = "waiting_for_treatment"
     screening_result: Optional[Inference] = None
-    medications: Optional[list[Medication]] = []
-    progress_notes: Optional[list[ProgressNote]] = []
+    medications: List[Medication] = Field(default_factory=list)
+    progress_notes: List[ProgressNote] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+    def compute_medication_end_dates(self):
+        for med in self.medications:
+            med.compute_end_date()
+        return self
