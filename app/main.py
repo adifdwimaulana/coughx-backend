@@ -9,6 +9,7 @@ from app.utils import db
 from app.utils.common import PaginateTreatmentHistory, PaginatedUserHistory
 from tensorflow.keras.models import load_model
 from pathlib import Path
+from .models.agent import AgentProfile, AgentRegistry
 from .models.inference import Inference
 from .models.user import UserHistory, User
 from .models.treatment import TreatmentHistory, TreatmentHistoryUpdate
@@ -20,6 +21,7 @@ from fastapi.encoders import jsonable_encoder
 from .services.user import get_all_user_histories, get_user_history_by_user_id, get_all_user, get_user_profile_by_id
 from .services.inference import infer_symptoms
 from .services.treatment import generate_treatment_heatmap_points, get_all_treatment_histories, get_treatment_history_by_user_id, save_treatment_history, update_treatment_history
+from .services.agent import get_agent_by_type, get_agent_registry, list_agents
 
 from .machine_learning.inference_model import model, scaler, encoders, num_cols, cnn, X_mean, X_std
 
@@ -63,6 +65,32 @@ app.add_middleware(
 @app.get("/health")
 def health_check():
     return {"status": "UP"}
+
+# Agents
+
+
+@app.get("/api/v1/agents", response_model=list[AgentProfile])
+def get_agents():
+    agents = list_agents()
+    if not agents:
+        raise HTTPException(status_code=404, detail="No agents configured")
+    return agents
+
+
+@app.get("/api/v1/agents/{agent_type}", response_model=AgentProfile)
+def get_agent(agent_type: str):
+    agent = get_agent_by_type(agent_type)
+    if not agent:
+        raise HTTPException(status_code=404, detail="Agent not found")
+    return agent
+
+
+@app.get("/api/v1/agents/registry", response_model=AgentRegistry)
+def get_agent_registry_payload():
+    registry = get_agent_registry()
+    if not registry.agents:
+        raise HTTPException(status_code=404, detail="No agents configured")
+    return registry
 
 # Inference
 @app.post(path="/api/v1/screening", response_model=Inference)
