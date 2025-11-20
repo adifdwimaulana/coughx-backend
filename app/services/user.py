@@ -1,16 +1,12 @@
-from fastapi.encoders import jsonable_encoder
-from pymongo import MongoClient
 from fastapi import HTTPException, status
 from datetime import datetime
+from bson import ObjectId
+import logging
 
 from app.models.user import Location, UserHistory
+from app.core.database import db
+from app.utils.common import to_serializable
 
-
-from ..utils.db import db
-from ..utils.common import to_serializable
-from bson import ObjectId
-
-import logging
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 

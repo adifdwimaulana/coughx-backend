@@ -1,7 +1,13 @@
 from pydantic import BaseModel, Field
 from typing import Optional, Dict, Any
 from datetime import datetime
+from enum import Enum
 
+class UserRole(str, Enum):
+    PATIENT = "PATIENT"
+    DOCTOR = "DOCTOR"
+    NURSE = "NURSE"
+    COMMUNITY = "COMMUNITY"
 
 class Location(BaseModel):
     address: Optional[str] = None
@@ -18,7 +24,7 @@ class User(BaseModel):
     id: str = Field(alias="_id")
     name: str
     email: str
-    role: str
+    role: UserRole
     age: Optional[int] = None               # 🆕 optional
     gender: Optional[str] = None            # 🆕 optional
     nearest_primary_care: Optional[str] = None

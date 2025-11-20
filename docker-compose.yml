@@ -1,6 +1,19 @@
 version: "3.9"
 
 services:
+  coughx-db:
+    image: mongo:latest
+    container_name: coughx-db
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    env_file:
+      - .env
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+
   coughx-api:
     build: .
     container_name: coughx-api
@@ -8,9 +21,9 @@ services:
     networks:
       - n8n_caddy_net
     expose:
-      - "8000"  # hanya expose internal
+      - "8000:8000"
     env_file:
-      - .env     # ← load semua dari .env
+      - .env
     environment:
       - PYTHONUNBUFFERED=1
     volumes:
@@ -19,6 +32,9 @@ services:
       uvicorn app.main:app
       --host 0.0.0.0
       --port 8000
+
+volumes:
+  mongodb_data:
 
 networks:
   n8n_caddy_net:

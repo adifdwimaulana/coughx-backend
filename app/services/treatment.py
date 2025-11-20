@@ -1,16 +1,14 @@
-import datetime
 from bson import ObjectId
 from fastapi import HTTPException, status
-
-from ..models.treatment import TreatmentHistory, TreatmentHistoryUpdate
-from ..models.common import MessageResponse
-
-from ..utils.db import db
-from ..utils.common import to_serializable
 import logging
+
+from app.models.treatment import TreatmentHistory, TreatmentHistoryUpdate
+from app.models.common import MessageResponse
+from app.core.database import db
+from app.utils.common import to_serializable
+
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
-
 
 def get_all_treatment_histories(page: int = 1, limit: int = 10):
     skip = (page - 1) * limit

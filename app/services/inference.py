@@ -5,10 +5,9 @@ import shutil
 import json
 import pandas as pd
 
-from ..models.inference import ClinicalInfo, Inference
-from ..utils.audio import inference_short_audio
-from ..services.user import save_user_history
-from ..machine_learning.inference import predict_tb_status
+from app.models.inference import ClinicalInfo, Inference
+from app.utils.audio import inference_short_audio
+from app.services.user import save_user_history
 
 url = "https://coughx.monago.io/webhook/screening"
 def get_recommendation_form_webhook(inference: Inference):
